@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>储蓄计划分析系统 (手机完美版)</title>
+
+    <!-- html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- jsPDF 2.5.1 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #1565c0;
+            --secondary: #42a5f5;
+            --accent: #ef6c00;
+            --bg: #f0f2f5;
+            --text: #333;
+            --header-bg: #263238;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg); 
+            color: var(--text); 
+            padding: 10px; 
+            margin: 0; 
+        }
+
+        .container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 10px;
+        }
+
+        h3 {
+            color: var(--header-bg);
+            margin-top: 0;
+            border-left: 4px solid var(--accent);
+            padding-left: 10px;
+        }
+        
+        .section-box {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            padding: 15px; 
+            border-radius: 8px; 
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+        }
+        
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            color: #555;
+        }
+
+        input[type="number"],
+        input[type="text"] { 
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box; 
+        }
+        
+        button {
+            cursor: pointer;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: 0.2s;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; font-size: 1rem; }
+        .btn-primary:hover { background: #0d47a1; }
+
+        .btn-add { background: var(--secondary); color: white; width: auto; padding: 8px 15px; }
+        .btn-tool { background: #546e7a; color: white; font-size: 0.9rem; width: auto; padding: 8px 15px; }
+
+        .stage-tag {
+            display: inline-flex;
+            align-items: center;
+            background: #e3f2fd;
+            color: #1565c0; 
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin: 5px 5px 0 0; 
+            font-size: 0.9rem;
+            border: 1px solid #bbdefb;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .stage-remove { 
+            color: #d32f2f;
+            cursor: pointer;
+            margin-left: 8px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            width: 20px;
+            height: 20px;
+            line-height: 20px;
+            text-align: center;
+            border-radius: 50%;
+        }
+
+        .stage-remove:hover { background: #ffcdd2; }
+
+        .table-responsive {
+            overflow-x: auto;
+            margin-top: 10px;
+            border: 1px solid #eee;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            min-width: 800px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: var(--header-bg);
+            color: white;
+            white-space: nowrap;
+        }
+        
+        .input-table input {
+            width: 100%;
+            border: 1px solid #ddd;
+            text-align: center;
+            padding: 4px;
+            font-size: 0.8rem;
+        }
+
+        .discount-input {
+            border: 2px solid #ef5350 !important;
+            background-color: #ffebee;
+            color: #c62828;
+            font-weight: bold;
+        }
+        
+        .group-a { background-color: #e8f5e9; }
+        .group-b { background-color: #fff3e0; }
+        
+        .highlight {
+            font-weight: bold;
+            color: #d32f2f;
+            background-color: #fff8e1;
+        }
+
+        .positive { color: #2e7d32; font-weight: bold; }
+        .negative { color: #c62828; }
+
+        /* ============================ */
+        /* NEW: 分成上下两个结果区块 A/B */
+        /* ============================ */
+
+        .report-block {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #ccc;
+            background: #ffffff;
+        }
+
+        .report-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .export-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .export-btn {
+            background: #546e7a;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            width: auto;
+        }
+
+        .export-btn:hover {
+            background: #37474f;
+        }
+
+        /* ============================ */
+        /* 列印优化（但现在只用于 JPG，不用于 PDF） */
+        /* ============================ */
+        @media print {
+            .no-print { display: none !important; }
+            .container { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app-content">
+
+    <!-- 顶部标题与工具按钮（总页层级，仅用于输入阶段） -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;" class="no-print">
+        <h1>📊 保险建议书分析</h1>
+    </div>
+
+    <!-- 1. 基本设定 -->
+    <div class="section-box no-print">
+        <h3>1. 计划基本资料</h3>
+        <div class="form-grid">
+            <div><label>当前年龄</label><input type="number" id="currentAge" value="0"></div>
+            <div><label>缴费年期</label><input type="number" id="paymentTerm" value="5"></div>
+            <div><label>每年原保费 ($)</label><input type="number" id="annualPremium" value="10000"></div>
+            <div><label>分析年期 (年)</label><input type="number" id="projectionYears" value="60"></div>
+        </div>
+        <button class="btn-primary" onclick="generateInputTable()">下一步：设定数据与保费优惠</button>
+    </div>
+
+    <!-- 第二阶段：提款与建议书输入 -->
+    <div id="step2-area" style="display:none;">
+        
+        <!-- 2. 提款设定 -->
+        <div class="section-box no-print">
+            <h3>2. 设定提款计划 (情景 B)</h3>
+            <p style="font-size:0.85rem; color:#666; margin-bottom:10px;">请输入第几年开始提款，系统会自动用于情景 B。</p>
+            
+            <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; background:#f5f5f5; padding:15px; border-radius:8px; border:1px solid #ddd;">
+                <div style="flex:1; min-width:80px;">
+                    <label>开始年</label>
+                    <input type="number" id="stageStart" placeholder="例如: 11">
+                </div>
+                <div style="flex:1; min-width:80px;">
+                    <label>结束年</label>
+                    <input type="number" id="stageEnd" placeholder="例如: 20">
+                </div>
+                <div style="flex:1; min-width:100px;">
+                    <label>每年提取金额</label>
+                    <input type="number" id="stageAmount" placeholder="例如: 5000">
+                </div>
+                <button type="button" class="btn-add" onclick="addWithdrawalStage()">➕ 添加阶段</button>
+            </div>
+            
+            <div id="stageList" style="margin-top:15px; min-height:30px;"></div>
+        </div>
+
+        <!-- 3. 建议书数据输入 -->
+        <div class="section-box no-print">
+            <h3>3. 输入保费优惠 & 建议书数据</h3>
+            <p style="font-size:0.8rem; color:#555;">
+                1. 请输入首 5 年的折扣 (如有)。<br>
+                2. <strong>请输入建议书的数值</strong>。留空则为 0。<br>
+                3. 情景 A = 不提款；情景 B = 提款后剩余价值。
+            </p>
+            
+            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                <table class="input-table">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" width="5%">年</th>
+                            <th rowspan="2" width="5%">岁</th>
+                            <th rowspan="2" width="10%" style="background:#ef5350;">保费优惠</th>
+                            <th colspan="2" style="background:#2e7d32;">情景 A</th>
+                            <th colspan="2" style="background:#ef6c00;">情景 B</th>
+                        </tr>
+                        <tr>
+                            <th style="background:#43a047;">保证现金</th>
+                            <th style="background:#43a047;">总现金价值</th>
+                            <th style="background:#fb8c00;">剩余保证</th>
+                            <th style="background:#fb8c00;">剩余总值</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inputTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <button class="btn-primary" style="margin-top:15px;" onclick="calculateAll()">🚀 开始分析</button>
+        </div>
+    </div>
+
+    <!-- =============== 分析结果 A（供款摘要 + 情境 A） =============== -->
+    <div id="report-block-A" class="report-block" style="display:none;">
+        
+        <div class="report-title">📘 分析 A：供款摘要 + 情境 A（不提款）</div>
+
+        <div class="export-area no-print">
+            <button class="export-btn" onclick="exportReportAsPDF('report-block-A', '分析A.pdf')">📄 输出 PDF</button>
+            <button class="export-btn" onclick="exportReportAsImage('report-block-A', '分析A.jpg')">🖼️ 输出图片</button>
+        </div>
+
+        <!-- 同步的供款摘要（由 JS 填入） -->
+        <div id="summary-block-A"></div>
+
+        <!-- 情境 A 结果 -->
+        <div class="section-box">
+            <h3 style="color:#2e7d32; border-left-color:#2e7d32;">情景 A：财富增值（不提款）</h3>
+            <div class="table-responsive">
+                <table id="resTableA">
+                    <thead>
+                        <tr>
+                            <th style="background:#2e7d32">年度</th>
+                            <th style="background:#2e7d32">年龄</th>
+                            <th style="background:#2e7d32">实际累积保费</th>
+                            <th style="background:#2e7d32">总现金价值</th>
+                            <th style="background:#2e7d32">IRR</th>
+                            <th style="background:#1b5e20">单利</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============== 分析结果 B（供款摘要 + 情境 B） =============== -->
+    <div id="report-block-B" class="report-block" style="display:none;">
+        
+        <div class="report-title">📙 分析 B：供款摘要 + 情境 B（提款）</div>
+
+        <div class="export-area no-print">
+            <button class="export-btn" onclick="exportReportAsPDF('report-block-B', '分析B.pdf')">📄 输出 PDF</button>
+            <button class="export-btn" onclick="exportReportAsImage('report-block-B', '分析B.jpg')">🖼️ 输出图片</button>
+        </div>
+
+        <!-- 同步的供款摘要（由 JS 填入） -->
+        <div id="summary-block-B"></div>
+
+        <!-- 提款计划摘要显示 -->
+        <div class="section-box">
+            <h3 style="color:#ef6c00; border-left-color:#ef6c00;">提款计划说明</h3>
+            <div style="font-size:0.9rem; color:#555; margin-bottom:10px;">
+                <strong>提款计划：</strong> <span id="res-withdraw-plan"></span>
+            </div>
+        </div>
+
+        <!-- 情境 B 结果 -->
+        <div class="section-box">
+            <h3 style="color:#ef6c00; border-left-color:#ef6c00;">情景 B：自制现金流</h3>
+
+            <div class="table-responsive">
+                <table id="resTableB">
+                    <thead>
+                        <tr>
+                            <th style="background:#ef6c00">年度</th>
+                            <th style="background:#ef6c00">年龄</th>
+                            <th style="background:#ef6c00">当年提取</th>
+                            <th style="background:#ef6c00">累积提取</th>
+                            <th style="background:#ef6c00">剩余总价值</th>
+                            <th style="background:#ef6c00">总利益</th>
+                            <th style="background:#ef6c00">IRR</th>
+                            <th style="background:#e65100">单利</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div><!-- END container -->
+<script>
+
+    /* =========================================================
+       全局变量
+    ========================================================= */
+    let withdrawalStages = [];
+
+    const fmtMoney = (n) => {
+        if (n === null || n === undefined || isNaN(n)) return '-';
+        return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
+    };
+
+    const fmtPct = (n) => {
+        if (n === null || isNaN(n) || !isFinite(n)) return '-';
+        return (n * 100).toFixed(2) + '%';
+    };
+
+
+    /* =========================================================
+       1. 提款阶段管理
+    ========================================================= */
+    function addWithdrawalStage() {
+        const sStart = parseInt(document.getElementById('stageStart').value);
+        const sEnd = parseInt(document.getElementById('stageEnd').value);
+        const sAmt = parseFloat(document.getElementById('stageAmount').value);
+
+        if (isNaN(sStart) || isNaN(sEnd) || isNaN(sAmt)) {
+            alert("请输入完整的数字资料");
+            return;
+        }
+        if (sStart <= 0 || sEnd <= 0) {
+            alert("年份必须大于 0");
+            return;
+        }
+        if (sStart > sEnd) {
+            alert("开始年份不能大于结束年份");
+            return;
+        }
+        if (sAmt <= 0) {
+            alert("提取金额必须大于 0");
+            return;
+        }
+
+        withdrawalStages.push({ start: sStart, end: sEnd, amt: sAmt });
+        renderStages();
+
+        document.getElementById('stageStart').value = '';
+        document.getElementById('stageEnd').value = '';
+        document.getElementById('stageAmount').value = '';
+    }
+
+    function removeStage(i) {
+        withdrawalStages.splice(i, 1);
+        renderStages();
+    }
+
+    function renderStages() {
+        const container = document.getElementById('stageList');
+        container.innerHTML = '';
+
+        if (withdrawalStages.length === 0) {
+            container.innerHTML = '<span style="color:#999; font-size:0.85rem;">(尚未加入任何提款阶段)</span>';
+            return;
+        }
+
+        withdrawalStages.sort((a, b) => a.start - b.start);
+
+        withdrawalStages.forEach((s, i) => {
+            const tag = document.createElement('div');
+            tag.className = 'stage-tag';
+            tag.innerHTML = `
+                <span>第 ${s.start} 至 ${s.end} 年: 每年 $${fmtMoney(s.amt)}</span>
+                <span class="stage-remove" onclick="removeStage(${i})">×</span>
+            `;
+            container.appendChild(tag);
+        });
+    }
+
+
+    /* =========================================================
+       2. 生成数据输入表
+    ========================================================= */
+    function generateInputTable() {
+        const age = parseInt(document.getElementById('currentAge').value);
+        const years = parseInt(document.getElementById('projectionYears').value);
+
+        const tbody = document.getElementById('inputTableBody');
+        tbody.innerHTML = '';
+
+        for (let i = 1; i <= years; i++) {
+            let discountInput = '';
+            if (i <= 5) {
+                discountInput = `<input type="number" class="inp-discount discount-input" placeholder="0">`;
+            } else {
+                discountInput = `<span style="color:#ccc">-</span>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${i}</td>
+                <td>${age + i}</td>
+                <td>${discountInput}</td>
+                <td class="group-a"><input type="number" class="inp-a-gcv"></td>
+                <td class="group-a"><input type="number" class="inp-a-tcv"></td>
+                <td class="group-b"><input type="number" class="inp-b-gcv"></td>
+                <td class="group-b"><input type="number" class="inp-b-tcv"></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        document.getElementById('step2-area').style.display = 'block';
+        document.getElementById('step2-area').scrollIntoView({ behavior: "smooth" });
+        renderStages();
+    }
+
+
+    /* =========================================================
+       3. 从输入表读取数据
+    ========================================================= */
+    function getTableData() {
+        const rows = document.querySelectorAll('#inputTableBody tr');
+        let data = [];
+
+        rows.forEach((row, index) => {
+            const year = index + 1;
+            const age = parseInt(row.querySelector('td:nth-child(2)').innerText);
+
+            let discount = 0;
+            const disc = row.querySelector('.inp-discount');
+            if (disc && disc.value !== '') discount = parseFloat(disc.value);
+
+            const getVal = (cls) => {
+                const v = row.querySelector('.' + cls).value;
+                return v === '' ? null : parseFloat(v);
+            };
+
+            data.push({
+                year,
+                age,
+                discount,
+                aGcv: getVal('inp-a-gcv'),
+                aTcv: getVal('inp-a-tcv'),
+                bGcv: getVal('inp-b-gcv'),
+                bTcv: getVal('inp-b-tcv'),
+            });
+        });
+
+        return data;
+    }
+
+
+    /* =========================================================
+       4. IRR 计算（Newton method）
+    ========================================================= */
+    function calculateIRR(values, guess = 0.05) {
+        const maxIter = 1000;
+        const precision = 0.00001;
+        let x0 = guess;
+
+        for (let i = 0; i < maxIter; i++) {
+            let fValue = 0;
+            let fDerivative = 0;
+
+            for (let j = 0; j < values.length; j++) {
+                fValue += values[j] / Math.pow(1 + x0, j);
+                fDerivative += -j * values[j] / Math.pow(1 + x0, j + 1);
+            }
+
+            const x1 = x0 - fValue / fDerivative;
+            if (Math.abs(x1 - x0) <= precision) return x1;
+            x0 = x1;
+        }
+        return null;
+    }
+
+
+    /* =========================================================
+       5. 主分析函数（填入 A/B 结果区块）
+    ========================================================= */
+    function calculateAll() {
+        const term = parseInt(document.getElementById('paymentTerm').value);
+        const basePremium = parseFloat(document.getElementById('annualPremium').value);
+
+        const data = getTableData();
+
+        const tbodyA = document.querySelector('#resTableA tbody');
+        const tbodyB = document.querySelector('#resTableB tbody');
+        tbodyA.innerHTML = '';
+        tbodyB.innerHTML = '';
+
+        let cumActualPrem = 0;
+        let cumOrigPrem = 0;
+        let cumDiscount = 0;
+        let cumWithdrawal = 0;
+
+        let planText = withdrawalStages.map(s => `第${s.start}-${s.end}年每年$${fmtMoney(s.amt)}`).join(' + ');
+        if (!planText) planText = "没有设定提款";
+        document.getElementById('res-withdraw-plan').innerText = planText;
+
+
+        /* ========= 循环逐年计算 ========= */
+        data.forEach((row) => {
+            const year = row.year;
+
+            let yearOrigPrem = year <= term ? basePremium : 0;
+            let yearActualPrem = year <= term ? (basePremium - row.discount) : 0;
+            if (yearActualPrem < 0) yearActualPrem = 0;
+
+            cumOrigPrem += yearOrigPrem;
+            cumActualPrem += yearActualPrem;
+            cumDiscount += (yearOrigPrem - yearActualPrem);
+
+
+            /* ========= 情境 A ========= */
+            let irrA = null;
+            let siA = null;
+
+            if (row.aTcv !== null) {
+                let streamA = [];
+
+                for (let t = 1; t <= year; t++) {
+                    if (t <= term) {
+                        let p = basePremium - data[t - 1].discount;
+                        if (p < 0) p = 0;
+                        streamA.push(-p);
+                    } else {
+                        streamA.push(0);
+                    }
+                }
+
+                streamA.push(row.aTcv);
+
+                irrA = calculateIRR(streamA);
+                if (cumActualPrem > 0) {
+                    siA = ((row.aTcv - cumActualPrem) / cumActualPrem) / year;
+                }
+            }
+
+            tbodyA.innerHTML += `
+                <tr>
+                    <td>${year}</td>
+                    <td>${row.age}</td>
+                    <td>${fmtMoney(cumActualPrem)}</td>
+                    <td class="highlight">${fmtMoney(row.aTcv)}</td>
+                    <td class="positive">${fmtPct(irrA)}</td>
+                    <td style="background:#e8f5e9; font-weight:bold;">${fmtPct(siA)}</td>
+                </tr>
+            `;
+
+
+            /* ========= 情境 B ========= */
+            let yearW = 0;
+            withdrawalStages.forEach(s => {
+                if (year >= s.start && year <= s.end) yearW += s.amt;
+            });
+            cumWithdrawal += yearW;
+
+            let totalB = null;
+            let irrB = null;
+            let siB = null;
+
+            if (row.bTcv !== null) {
+                totalB = row.bTcv + cumWithdrawal;
+
+                let streamB = [];
+                for (let t = 1; t <= year; t++) {
+                    let cf = 0;
+                    if (t <= term) {
+                        let p = basePremium - data[t - 1].discount;
+                        if (p < 0) p = 0;
+                        cf -= p;
+                    }
+                    withdrawalStages.forEach(s => {
+                        if (t >= s.start && t <= s.end) cf += s.amt;
+                    });
+                    streamB.push(cf);
+                }
+
+                streamB.push(row.bTcv);
+                irrB = calculateIRR(streamB);
+
+                if (cumActualPrem > 0) {
+                    siB = ((totalB - cumActualPrem) / cumActualPrem) / year;
+                }
+            }
+
+            tbodyB.innerHTML += `
+                <tr>
+                    <td>${year}</td>
+                    <td>${row.age}</td>
+                    <td class="negative">${yearW > 0 ? fmtMoney(yearW) : '-'}</td>
+                    <td class="negative">${cumWithdrawal > 0 ? fmtMoney(cumWithdrawal) : '-'}</td>
+                    <td>${fmtMoney(row.bTcv)}</td>
+                    <td class="highlight">${fmtMoney(totalB)}</td>
+                    <td class="positive">${fmtPct(irrB)}</td>
+                    <td style="background:#fff3e0; font-weight:bold;">${fmtPct(siB)}</td>
+                </tr>
+            `;
+        });
+
+
+        /* =========================================================
+           生成共享的供款摘要（同步放入 A/B）
+        ========================================================= */
+        const summaryHTML = `
+        <div class="section-box" style="border-left: 5px solid #d32f2f;">
+            <h3>💰 缴费与优惠摘要</h3>
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px;">
+                <div>原总保费: <strong>$${fmtMoney(cumOrigPrem)}</strong></div>
+                <div>总优惠金额: <strong style="color:#d32f2f">-$${fmtMoney(cumDiscount)}</strong></div>
+                <div>实际总供款: 
+                    <strong style="color:#2e7d32; font-size:1.2rem;">
+                    $${fmtMoney(cumActualPrem)}
+                    </strong>
+                </div>
+            </div>
+        </div>
+        `;
+
+        document.getElementById('summary-block-A').innerHTML = summaryHTML;
+        document.getElementById('summary-block-B').innerHTML = summaryHTML;
+
+
+        /* =========================================================
+           显示两个报告区块
+        ========================================================= */
+        document.getElementById('report-block-A').style.display = 'block';
+        document.getElementById('report-block-B').style.display = 'block';
+        document.getElementById('report-block-A').scrollIntoView({ behavior: "smooth" });
+    }
+
+
+    /* =========================================================
+       6. 输出图片（JPG）
+    ========================================================= */
+    async function exportReportAsImage(divId, filename) {
+        const element = document.getElementById(divId);
+
+        const clone = element.cloneNode(true);
+        clone.style.position = 'absolute';
+        clone.style.top = '-99999px';
+        clone.style.left = '0';
+        clone.style.transform = 'none';
+
+        document.body.appendChild(clone);
+
+        // 移除 overflow-x 限制
+        clone.querySelectorAll('.table-responsive').forEach(div => {
+            div.style.overflow = 'visible';
+        });
+
+        // 强制表格使用真实宽度
+        clone.querySelectorAll('table').forEach(tbl => {
+            tbl.style.width = tbl.scrollWidth + 'px';
+            tbl.style.maxWidth = 'none';
+        });
+
+        const canvas = await html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            scrollX: 0,
+            scrollY: 0,
+            width: clone.scrollWidth,
+            height: clone.scrollHeight,
+            windowWidth: clone.scrollWidth,
+            windowHeight: clone.scrollHeight
+        });
+
+        document.body.removeChild(clone);
+
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/jpeg', 0.9);
+        link.click();
+    }
+
+    /* =========================================================
+       7. 输出 PDF（html2canvas + jsPDF，自动分页）
+    ========================================================= */
+    async function exportReportAsPDF(divId, filename) {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+
+        const element = document.getElementById(divId);
+
+        const clone = element.cloneNode(true);
+        clone.style.position = 'absolute';
+        clone.style.top = '-99999px';
+        clone.style.left = '0';
+
+        document.body.appendChild(clone);
+
+        // 移除 overflow 限制
+        clone.querySelectorAll('.table-responsive').forEach(div => {
+            div.style.overflow = 'visible';
+        });
+
+        // 强制全宽表格
+        clone.querySelectorAll('table').forEach(tbl => {
+            tbl.style.width = tbl.scrollWidth + 'px';
+            tbl.style.maxWidth = 'none';
+        });
+
+        const canvas = await html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            scrollX: 0,
+            scrollY: 0,
+            width: clone.scrollWidth,
+            height: clone.scrollHeight,
+            windowWidth: clone.scrollWidth,
+            windowHeight: clone.scrollHeight
+        });
+
+        document.body.removeChild(clone);
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+        const pdfWidth = 210;
+        const pdfHeight = 297;
+        const imgWidth = pdfWidth;
+        const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+        let heightLeft = imgHeight;
+        let position = 0;
+
+        while (heightLeft > 0) {
+            pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pdfHeight;
+            if (heightLeft > 0) {
+                pdf.addPage();
+                position -= pdfHeight;
+            }
+        }
+
+        pdf.save(filename);
+    }
+
+</script>
+
+</body>
+</html>
